@@ -80,7 +80,7 @@ const mangaPages: MangaPage[] = [
     { src: `${IMG}/P6-1.jpg`, pos: '50% 45%', note: 'คนเท่ถ่ายคู่กัน', say: 'จุดเริ่มต้นความเบียว', sfx: '', fx: 'sparkle' },
     { src: `${IMG}/P6-2.jpg`, pos: '58% 45%', say: 'รูปนี้สวย', sfx: '', fx: 'impact' },
     { src: `${IMG}/P6-3.jpg`, pos: '35% 72%', say: 'สุดจะเท่', sfx: 'パシャ!', fx: 'zoom' },
-    { src: `${IMG}/P6-4.jpg`, pos: '50% 42%', say: 'อยากถ้ายอีกเยอะๆ', sfx: 'ドキッ', fx: 'heart' },
+    { src: `${IMG}/P6-4.jpg`, pos: '50% 42%', say: 'อยากถ่ายอีกเยอะๆ', sfx: 'ドキッ', fx: 'heart' },
   ] },
   { layout: 'trioV', panels: [
     { src: `${IMG}/P7-1.jpg`, pos: '50% 55%', note: 'ภาพแรร์', say: 'รูปที่แรร์ที่สุดในโลก!!', sfx: '', fx: 'zoom' },
