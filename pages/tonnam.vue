@@ -240,18 +240,29 @@ function relight() {
 /* ---------- Letter typewriter + reveal on scroll ---------- */
 const typed = ref('')
 let typing = 0
+/* the letter scrolls inside its paper when it is taller than the screen: follow the caret */
+const letterEl = ref<HTMLElement | null>(null)
+function followCaret() {
+  const el = letterEl.value
+  if (el && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight
+}
 function startTyping() {
   if (typed.value || typing) return
   if (reduceMotion) { typed.value = letter; return }
   let i = 0
   typing = window.setInterval(() => {
+    if (i % 6 === 0) nextTick(followCaret)
     i += 1
     typed.value = letter.slice(0, i)
     if (i >= letter.length) { clearInterval(typing); typing = 0 }
   }, 45)
 }
 function skipTyping() {
-  if (typing) { clearInterval(typing); typing = 0 }
+  if (typing) {
+    clearInterval(typing)
+    typing = 0
+    nextTick(() => { if (letterEl.value) letterEl.value.scrollTop = 0 }) // read the full letter from the top
+  }
   typed.value = letter
 }
 
@@ -524,8 +535,8 @@ v-for="(lit, i) in candles" :key="i" class="tn-candle" :class="{ out: !lit }"
 
     <!-- LETTER -->
     <section class="tn-section tn-snap" data-idx="3">
-      <h2 class="tn-h2 tn-reveal"><span class="tn-ep">EP.3</span> จดหมายถึงเธอ</h2>
-      <div class="tn-letter tn-reveal" data-letter @click="skipTyping">
+      <h2 class="tn-h2 tn-reveal"><span class="tn-ep">EP.3</span> จดหมาย</h2>
+      <div ref="letterEl" class="tn-letter tn-reveal" data-letter @click="skipTyping">
         <p class="tn-letter-body">{{ typed }}<span v-if="typed.length < letter.length" class="tn-caret">▍</span></p>
         <p class="tn-letter-from">— {{ profile.from }}</p>
       </div>
@@ -842,6 +853,9 @@ v-for="(lit, i) in candles" :key="i" class="tn-candle" :class="{ out: !lit }"
     var(--cream);
   border: 3px solid var(--ink); border-radius: 16px; padding: 1.5rem 1.4rem 1.25rem;
   box-shadow: 8px 8px 0 var(--ink);
+  /* never taller than the screen: extra text scrolls inside the paper, not the page */
+  max-height: calc(100dvh - 7.5rem); overflow-y: auto; overscroll-behavior: contain;
+  background-attachment: local; scrollbar-width: thin; scrollbar-color: var(--purple) transparent;
 }
 .tn-letter-body { white-space: pre-line; line-height: 32px; font-size: 1.05rem; min-height: 10rem; }
 .tn-caret { animation: tn-caret 0.8s steps(1) infinite; color: var(--pink-deep); }
@@ -858,13 +872,16 @@ v-for="(lit, i) in candles" :key="i" class="tn-candle" :class="{ out: !lit }"
   .tn-dots { right: 2px; }
   .tn-h2 { font-size: 1.45rem; }
   .tn-cake { margin-top: 2.25rem; width: min(250px, 66vw); }
-  .tn-letter { margin-top: 1.25rem; padding: 1.1rem 1rem 1rem; box-shadow: 5px 5px 0 var(--ink);
-    background: repeating-linear-gradient(transparent 0 27px, rgba(167, 139, 250, 0.35) 27px 28px), var(--cream); }
-  .tn-letter-body { line-height: 28px; font-size: 0.98rem; min-height: 8rem; }
+  .tn-letter { margin-top: 1rem; padding: 0.9rem 0.9rem 0.8rem; box-shadow: 5px 5px 0 var(--ink);
+    background: repeating-linear-gradient(transparent 0 23px, rgba(167, 139, 250, 0.35) 23px 24px), var(--cream);
+    background-attachment: local; }
+  .tn-letter-body { line-height: 24px; font-size: 0.9rem; min-height: 6rem; }
+  .tn-letter-from { margin-top: 0.4rem; font-size: 0.92rem; }
 }
 @media (max-height: 640px) {
   .tn-mascot { width: min(150px, 40vw); margin-top: 0.75rem; }
   .tn-deck { height: 50dvh; margin-top: 2.5rem; }
+  .tn-letter { max-height: calc(100dvh - 8.5rem); margin-top: 0.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
