@@ -2,7 +2,7 @@
 /* Motion-comic photo viewer: a manga volume whose pages are made of your photos.
  * Cover → tap to open → the "camera" zooms panel by panel (each with its own FX,
  * speech bubble, narration box and onomatopoeia) → zoom out → page flip → … → 完 */
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import type { TitaSfx } from '~/composables/useTita'
 
 export type MangaFx = 'impact' | 'zoom' | 'pan' | 'sparkle' | 'heart'
@@ -407,6 +407,23 @@ function react(e: string, at?: { x: number; y: number }) {
   play(e === '😂' ? 'boing' : 'pop')
   t.buzz(15)
 }
+/* ---------- shrink long onomatopoeia so it never runs past its panel ---------- */
+const sfxFit = ref<Record<string, number>>({})
+function fitSfx() {
+  const next = { ...sfxFit.value }
+  let changed = false
+  frameEl.value?.querySelectorAll<HTMLElement>('.mg-sfx').forEach((el) => {
+    const box = el.parentElement
+    const id = el.dataset.id
+    if (!box || !id || !el.offsetWidth) return
+    const cur = next[id] ?? 1
+    const natural = el.offsetWidth / cur
+    const fit = Math.min(1, (box.offsetWidth * 0.9) / natural)
+    if (Math.abs(fit - cur) > 0.01) { next[id] = Number(fit.toFixed(3)); changed = true }
+  })
+  if (changed) sfxFit.value = next
+}
+watch([pi, stage, step, fxKey], () => nextTick(fitSfx))
 function slamSfx(k: number) {
   hitK.value = k
   fxKey.value++
@@ -496,9 +513,12 @@ onMounted(() => {
     }
   }, { threshold: 0.4 })
   if (root.value) io.observe(root.value)
+  window.addEventListener('resize', fitSfx)
+  document.fonts?.ready.then(() => fitSfx())
 })
 onBeforeUnmount(() => {
   io?.disconnect()
+  window.removeEventListener('resize', fitSfx)
   timers.forEach(clearTimeout)
   clearIntro()
   if (fxTimer) clearTimeout(fxTimer)
@@ -562,7 +582,8 @@ onBeforeUnmount(() => {
                 <div v-if="page?.panels[k]?.note" class="mg-note">{{ page.panels[k]!.note }}</div>
                 <button
                   v-if="page?.panels[k]?.sfx" :key="`x${k}-${hitK === k ? fxKey : 0}`" type="button" class="mg-sfx"
-                  :class="{ slam: hitK === k }" :aria-label="`เอฟเฟกต์ ${page.panels[k]!.sfx}`"
+                  :class="{ slam: hitK === k }" :data-id="`${pi}-${k}`" :style="{ '--fit': sfxFit[`${pi}-${k}`] ?? 1 }"
+                  :aria-label="`เอฟเฟกต์ ${page.panels[k]!.sfx}`"
                   @pointerdown.stop @pointerup.stop @click.stop="slamSfx(k)">
                   {{ page.panels[k]!.sfx }}
                 </button>
@@ -788,7 +809,7 @@ onBeforeUnmount(() => {
 .mg-sfx {
   /* lower-left: real photos usually have faces near the top */
   position: absolute; bottom: 24%; left: 5%; pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer;
-  font-family: 'Mochiy Pop One', sans-serif; font-size: calc(6.5cqw * var(--ts, 1)); line-height: 1; color: #fff; white-space: nowrap;
+  font-family: 'Mochiy Pop One', sans-serif; font-size: calc(6.5cqw * var(--ts, 1) * var(--fit, 1)); line-height: 1; color: #fff; white-space: nowrap;
   -webkit-text-stroke: 0.9cqw var(--ink); paint-order: stroke fill; text-shadow: 0.8cqw 0.8cqw 0 #ff7eb6;
   transform: rotate(-12deg); -webkit-tap-highlight-color: transparent;
 }
